@@ -1,5 +1,20 @@
 name: Build
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Commit, branch or tag to build (empty = the branch you run it on)'
+        required: false
+        default: ''
+      unityVersion:
+        description: 'Unity version (auto = read from ProjectVersion.txt)'
+        required: false
+        default: 'auto'
+      name:
+        description: 'Name for the build (empty = platform name)'
+        required: false
+        default: ''
+run-name: Build ${{ inputs.name || github.ref_name }} ${{ inputs.ref }}
 jobs:
   build:
     name: Build ${{ matrix.targetPlatform }}
@@ -13,6 +28,8 @@ jobs:
     steps:
       - uses: jlumbroso/free-disk-space@v1.3.1
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
       - uses: game-ci/unity-builder@v4
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
@@ -20,7 +37,9 @@ jobs:
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
           targetPlatform: ${{ matrix.targetPlatform }}
+          unityVersion: ${{ inputs.unityVersion }}
+          buildName: ${{ inputs.name || matrix.targetPlatform }}
       - uses: actions/upload-artifact@v4
         with:
-          name: Build-${{ matrix.targetPlatform }}
+          name: Build-${{ inputs.name || 'game' }}-${{ matrix.targetPlatform }}
           path: build/${{ matrix.targetPlatform }}
